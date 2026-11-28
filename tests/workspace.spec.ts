@@ -46,6 +46,38 @@ test('create, persist, search, export and delete a concept', async ({ page }) =>
   await expect(page.locator('.project-card')).toHaveCount(0);
 });
 
+test('saving a new project preserves the oldest project past 200 saves', async ({ page }) => {
+  await page.goto('/en/studio?brief=A thoughtful coffee brand for curious people.');
+  await page.evaluate(() => {
+    const projects = Array.from({ length: 201 }, (_, index) => ({
+      id: 'original-' + index,
+      name: index === 200 ? 'Oldest saved project' : 'Original ' + index,
+      brief: 'A valid project brief.',
+      audience: '',
+      type: 'identity',
+      mood: 'minimal',
+      locale: 'en',
+      createdAt: '2026-11-28T00:00:00.000Z',
+    }));
+    localStorage.setItem('boor-workspace-v1', JSON.stringify({ projects }));
+  });
+  await page.reload();
+  await page.getByLabel('Project name', { exact: false }).fill('Latest project');
+  await page.getByRole('button', { name: 'Find my direction' }).click();
+  await page.getByRole('button', { name: 'Save to my projects', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved to my projects' })).toBeDisabled();
+
+  await page.goto('/en/library');
+  await page.getByPlaceholder('Search projects…').fill('Oldest saved project');
+  await expect(page.locator('.project-card')).toHaveCount(1);
+  const savedIds = await page.evaluate(() => {
+    const raw = localStorage.getItem('boor-workspace-v1');
+    return JSON.parse(raw || '{}').projects.map((project: { id: string }) => project.id);
+  });
+  expect(savedIds).toHaveLength(202);
+  expect(savedIds).toContain('original-200');
+});
+
 test('profile persists and locale switching preserves the current route', async ({ page }) => {
   await page.goto('/en/settings');
   await page.getByLabel('Display name').fill('Mina');

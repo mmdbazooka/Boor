@@ -31,7 +31,7 @@ function read(raw: string | null): StoredState {
   try {
     const data = JSON.parse(raw || '{}');
     return {
-      projects: Array.isArray(data.projects) ? data.projects.filter(isProject).slice(0, 200) : [],
+      projects: Array.isArray(data.projects) ? data.projects.filter(isProject) : [],
       removed: Array.isArray(data.removed)
         ? data.removed.filter((x: unknown) => typeof x === 'string')
         : [],
